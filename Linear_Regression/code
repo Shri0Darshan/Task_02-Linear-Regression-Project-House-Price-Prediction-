@@ -1,0 +1,112 @@
+# =========================================
+# 📌 Import Libraries
+# =========================================
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.preprocessing import StandardScaler
+
+sns.set(style="whitegrid")
+
+# =========================================
+# 📌 Load Dataset
+# =========================================
+# Example dataset format: area, bedrooms, bathrooms, location, price
+df = pd.read_csv("housing.csv")
+
+print("First 5 rows:\n", df.head())
+print("\nMissing Values:\n", df.isnull().sum())
+
+# =========================================
+# 📌 Data Preprocessing
+# =========================================
+
+# 🔹 Handle Missing Values
+df.fillna(df.mean(numeric_only=True), inplace=True)
+
+# 🔹 Convert Categorical (Location → One-Hot Encoding)
+if 'location' in df.columns:
+    df = pd.get_dummies(df, columns=['location'], drop_first=True)
+
+# 🔹 Remove Duplicates
+df.drop_duplicates(inplace=True)
+
+# =========================================
+# 📌 Feature Selection
+# =========================================
+X = df.drop('price', axis=1)
+y = df['price']
+
+# =========================================
+# 📌 Train-Test Split
+# =========================================
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# =========================================
+# 📌 Feature Scaling (Optional but Recommended)
+# =========================================
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# =========================================
+# 📌 Train Model
+# =========================================
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+# =========================================
+# 📌 Predictions
+# =========================================
+y_pred = model.predict(X_test)
+
+# =========================================
+# 📌 Evaluation
+# =========================================
+mse = mean_squared_error(y_test, y_pred)
+r2 = r2_score(y_test, y_pred)
+
+print("\n📊 Model Performance:")
+print("MSE:", mse)
+print("R² Score:", r2)
+
+# =========================================
+# 📌 Visualization
+# =========================================
+
+# 🔹 Actual vs Predicted
+plt.figure()
+plt.scatter(y_test, y_pred)
+plt.xlabel("Actual Prices")
+plt.ylabel("Predicted Prices")
+plt.title("Actual vs Predicted House Prices")
+plt.show()
+
+# 🔹 Residual Plot
+plt.figure()
+sns.residplot(x=y_pred, y=y_test - y_pred, lowess=True)
+plt.title("Residual Plot")
+plt.show()
+
+# 🔹 Correlation Heatmap
+plt.figure(figsize=(10,6))
+sns.heatmap(df.corr(numeric_only=True), annot=True, cmap='coolwarm')
+plt.title("Feature Correlation")
+plt.show()
+
+# =========================================
+# 📌 Save Model (Optional)
+# =========================================
+import pickle
+
+with open("house_price_model.pkl", "wb") as f:
+    pickle.dump(model, f)
+
+print("\n✅ Model training & evaluation completed!")
